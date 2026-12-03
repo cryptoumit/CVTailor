@@ -138,7 +138,7 @@ export async function parsePdfCv(file: File): Promise<PdfProfileImport> {
   const text = lines.join('\n').replace(/[ \t]+/g, ' ');
   if (!text.trim()) throw new Error('No selectable text was found in this PDF.');
   const result: PdfProfileImport = {};
-  const email = text.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0];
+  const email = text.match(/[\w.+-]+\s*@\s*[\w.-]+\s*\.\s*[A-Za-z]{2,}/)?.[0].replace(/\s+/g, '');
   const phone = text.match(/(?:\+?\d[\d ().-]{7,}\d)/)?.[0]?.trim();
   const linkedin = text.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s,;]+/i)?.[0];
   const website = text.match(/https?:\/\/[\w.-]+\.[A-Za-z]{2,}(?:\/[^\s]*)?/i)?.[0];
