@@ -15,7 +15,7 @@ Install Node.js 20+ and npm, then run `npm install`, `npm run dev`. Use `npm run
 - Private browser storage using IndexedDB, with autosaving and manual profile save.
 - Master profile editing for contact details, summaries, experience and achievement libraries, education, skills, languages, certifications, projects, publications, awards, and custom sections.
 - Multiple CV versions, template selection, preview, and browser print-to-PDF.
-- Local PDF text import from the profile editor for recognizable contact details, summary, and skills.
+- Local PDF text import from the profile editor for recognizable contact details, summary, skills, and dated work history with achievements.
 - Editable DOCX export for CVs and cover letter drafts.
 - 50 distinct declarative template definitions across eight categories, with search and ATS classifications.
 - Single-column and editorial CV layouts use the full page width; side-rail layouts reserve a separate details column.
@@ -39,7 +39,7 @@ All user content stays in this browser by default. Clearing browser storage remo
 
 
 ### Editing and imports
-The profile editor edits the selected CV version when one is active, and changes autosave locally. Use **Save** to explicitly persist the current profile immediately. **Import PDF** extracts selectable text on this device and fills recognizable fields without replacing other workspace data; review the results because PDF layouts vary. Scanned or password-protected PDFs may not import. Skills and languages accept comma-separated input. A validated CVTailor JSON backup can be restored from Settings after confirmation.
+The profile editor edits the selected CV version when one is active, and changes autosave locally. Use **Save** to explicitly persist the current profile immediately. **Import PDF** extracts selectable text on this device and fills recognizable fields, including dated work history and achievement bullets, without replacing other workspace data; review the results because PDF layouts vary. Scanned or password-protected PDFs may not import. Skills and languages accept comma-separated input. A validated CVTailor JSON backup can be restored from Settings after confirmation.
 
 CV versions can customize section visibility and order, accent color, typeface, and spacing. Named snapshots save and restore a version’s profile and document settings. Undo and redo are available for edits during the current session.
 
