@@ -5,10 +5,54 @@ import type { Experience, Profile } from '../model/schema';
 const workerUrl = pdfWorkerUrl;
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-export type PdfProfileImport = Partial<Pick<Profile, 'name' | 'title' | 'email' | 'phone' | 'location' | 'website' | 'linkedin' | 'summary' | 'skills' | 'experience'>>;
+export type PdfProfileImport = Partial<Pick<Profile, 'name' | 'title' | 'email' | 'phone' | 'location' | 'website' | 'linkedin' | 'summary' | 'skills' | 'languages' | 'experience'>>;
 
 const dateRange = /((?:(?:0?[1-9]|1[0-2])[/-])?\d{4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4})\s*[–—-]\s*(Present|Current|Now|(?:(?:0?[1-9]|1[0-2])[/-])?\d{4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4})/i;
 const roleHeading = /^(work experience|professional experience|experience|employment history|skills|technical skills|core competencies|language skills|education|certifications|projects|awards|publications)$/i;
+export type PdfLayoutRow = { y: number; cells: Array<{ x: number; text: string }> };
+
+export function parseSkillsAndLanguages(lines: string[], layoutRows: PdfLayoutRow[]): Pick<PdfProfileImport, 'skills' | 'languages'> {
+  const parsed: Pick<PdfProfileImport, 'skills' | 'languages'> = {};
+  const skillsIndex = lines.findIndex(line => /^(skills|technical skills|core competencies)$/i.test(line.trim()));
+  const languageIndex = lines.findIndex(line => /^language skills$|^languages$/i.test(line.trim()));
+  if (skillsIndex >= 0) {
+    const skillRows = layoutRows.slice(skillsIndex + 1, languageIndex > skillsIndex ? languageIndex : undefined)
+      .filter(row => row.cells.some(cell => cell.text.trim()));
+    const columns: Array<{ x: number; items: Array<{ y: number; text: string }> }> = [];
+    for (const row of skillRows) {
+      for (const cell of row.cells) {
+        let column = columns.find(candidate => Math.abs(candidate.x - cell.x) < 40);
+        if (!column) columns.push(column = { x: cell.x, items: [] });
+        column.items.push({ y: row.y, text: cell.text });
+      }
+    }
+    const names: string[] = [];
+    for (const column of columns) {
+      const columnNames: string[] = [];
+      const items = column.items.sort((a, b) => b.y - a.y);
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        const previous = columnNames.at(-1);
+        const previousItem = items[index - 1];
+        const wrapsPrevious = previous && previousItem &&
+          (previous.toLowerCase().endsWith('and') ||
+            (previousItem.text === previous && previousItem.y - item.y <= 16 &&
+              /^[A-Za-z][A-Za-z-]*$/.test(item.text) && `${previous} ${item.text}`.length > 23));
+        if (wrapsPrevious) columnNames[columnNames.length - 1] = `${previous} ${item.text}`;
+        else columnNames.push(item.text);
+      }
+      names.push(...columnNames);
+    }
+    parsed.skills = names.map(name => ({ id: crypto.randomUUID(), name, category: '' }));
+  }
+  if (languageIndex >= 0) {
+    const languageRow = layoutRows[languageIndex + 1];
+    if (languageRow?.cells.length) {
+      parsed.languages = languageRow.cells.flatMap(cell => cell.text.split(/[,;•|]/)).map(language => language.trim()).filter(Boolean);
+    }
+  }
+  return parsed;
+}
 
 export function parseExperience(lines: string[]): Experience[] {
   const roles: Experience[] = [];
@@ -69,22 +113,26 @@ export async function parsePdfCv(file: File): Promise<PdfProfileImport> {
 
   const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
   const lines: string[] = [];
+  const layoutRows: Array<{ y: number; cells: Array<{ x: number; text: string }> }> = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    const rows: Array<{ y: number; x: number; parts: string[] }> = [];
+    const rows: Array<{ y: number; x: number; parts: string[]; cells: Array<{ x: number; text: string }> }> = [];
     for (const item of content.items) {
       if (!('str' in item) || !item.str.trim()) continue;
       const x = item.transform[4];
       const y = item.transform[5];
       let row = rows.find(candidate => Math.abs(candidate.y - y) <= 3);
-      if (!row) rows.push(row = { y, x, parts: [] });
+      if (!row) rows.push(row = { y, x, parts: [], cells: [] });
       row.x = Math.min(row.x, x);
       row.parts.push(item.str.trim());
+      row.cells.push({ x, text: item.str.trim() });
     }
     rows.sort((a, b) => b.y - a.y || a.x - b.x);
     lines.push(...rows.map(row => row.parts.join(' ').replace(/\s+/g, ' ').trim()));
+    layoutRows.push(...rows.map(({ y, cells }) => ({ y, cells: cells.sort((a, b) => a.x - b.x) })));
     lines.push('');
+    layoutRows.push({ y: Number.NaN, cells: [] });
   }
 
   const text = lines.join('\n').replace(/[ \t]+/g, ' ');
@@ -102,11 +150,7 @@ export async function parsePdfCv(file: File): Promise<PdfProfileImport> {
   const headings = new Set(['experience', 'work experience', 'professional experience', 'employment history', 'education', 'skills', 'technical skills', 'core competencies', 'summary', 'professional summary', 'profile', 'about']);
   const firstLine = lines.find(line => line.trim() && !headings.has(line.trim().toLowerCase()));
   if (firstLine && firstLine.length < 90 && !/@|https?:|\d{5,}/.test(firstLine)) result.name = firstLine;
-  const skillsIndex = lines.findIndex(line => /^(skills|technical skills|core competencies)$/i.test(line.trim()));
-  if (skillsIndex >= 0) {
-    const skillLine = lines.slice(skillsIndex + 1).find(line => line.trim() && !headings.has(line.trim().toLowerCase()));
-    if (skillLine) result.skills = skillLine.split(/[,;•|]/).map(name => name.trim()).filter(Boolean).map(name => ({ id: crypto.randomUUID(), name, category: '' }));
-  }
+  Object.assign(result, parseSkillsAndLanguages(lines, layoutRows));
   const summaryIndex = lines.findIndex(line => /^(summary|professional summary|profile|about)$/i.test(line.trim()));
   if (summaryIndex >= 0) {
     const summaryLines: string[] = [];
