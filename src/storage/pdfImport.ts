@@ -151,7 +151,7 @@ export async function parsePdfCv(file: File): Promise<PdfProfileImport> {
   const firstLine = lines.find(line => line.trim() && !headings.has(line.trim().toLowerCase()));
   if (firstLine && firstLine.length < 90 && !/@|https?:|\d{5,}/.test(firstLine)) result.name = firstLine;
   Object.assign(result, parseSkillsAndLanguages(lines, layoutRows));
-  const summaryIndex = lines.findIndex(line => /^(summary|professional summary|profile|about)$/i.test(line.trim()));
+  const summaryIndex = lines.findIndex(line => /^(summary|professional summary|profile|about(?: me)?)$/i.test(line.trim()));
   if (summaryIndex >= 0) {
     const summaryLines: string[] = [];
     for (const line of lines.slice(summaryIndex + 1)) {
