@@ -22,6 +22,12 @@
 
 # Changelog
 
+## PDF profile import and manual save
+- Added a profile-page Save action that writes the current profile to local IndexedDB immediately.
+- Added on-device extraction for selectable-text PDF CVs, mapping recognizable contact details, summary, and skills into the current profile while preserving other workspace data.
+- Scanned or password-protected PDFs are not parsed; PDF import results should be reviewed because layouts vary.
+- Updated the roadmap and README to describe the import boundary and limitations.
+
 ## Template visual review
 - Reviewed all 50 template configurations against a populated sample CV and corrected single-column and editorial layouts that were leaving a narrow unused column.
 - Broader profile-combination review remains in progress.

@@ -19,6 +19,7 @@
 - [x] Multiple CV versions, template selection, live document preview, print export.
 - [x] Edit the selected CV version from the profile editor, with autosave, stable achievement state, and comma-friendly list fields.
 - [x] Import a validated JSON backup directly from the profile editor.
+- [x] Import selectable-text PDF CVs locally and explicitly save profile edits.
 - [x] Per-version section visibility and ordering, named snapshots, session undo/redo, and design controls.
 
 ## Phase 4 — Document engine (complete)
@@ -47,7 +48,7 @@
 ## Phase 10 — QA and polish
 - [x] Responsive layout and basic data-model tests.
 - [x] Improve workspace helper text size and dark-theme contrast.
-- [ ] E2E coverage, import parsers, 600 visual/profile combinations, accessibility audit, browser-based export tests.
+- [ ] E2E coverage, scanned-PDF OCR, 600 visual/profile combinations, accessibility audit, browser-based export tests.
 
 ## Risks / limits
 - Print-to-PDF depends on browser print behavior and fonts; the browser suite checks page sizing and a long multipage CV, while full visual review across all templates remains pending.
